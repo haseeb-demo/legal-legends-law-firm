@@ -9,6 +9,7 @@ export interface OgImageVariant {
   /** Name of the component in components/OgImage (without the .takumi.vue suffix) */
   component:
     | 'MediaKitBanner1s'
+    | 'MediaKitBanner3s'
     | (string & {})
   width: number
   height: number
@@ -33,10 +34,20 @@ export default defineAppConfig({
   },
   // props merged into EVERY variant (variant props win on conflict)
   ogImageDefaults: {
-    endpoint: '/api/info.json'
+    endpoint: `${import.meta.env.NUXT_PUBLIC_IS_DEMO === 'true' ? '' : '/'}api/info.json`
   } as Record<string, unknown>,
 
   ogImages: [
+    {
+      key: 'landscape2s',
+      component: 'MediaKitBanner3s',
+      width: 1200,
+      height: 628,
+      props: {
+        ...brand,
+        ctaText: 'Book now'
+      }
+    },
     {
       key: 'landscape',
       component: 'MediaKitBanner1s',

@@ -1,40 +1,83 @@
 <script setup lang="ts">
-// pages/index.vue (or any page / layout)
 import type { OgImageVariant } from '../../app.config'
 
 const appConfig = useAppConfig()
 
-// optional per-page overrides, keyed by variant key
-// e.g. { story: { ctaText: 'Swipe up' } }
 const overrides: Record<string, Record<string, unknown>> = {}
 
-// Nuxt's generated AppConfig type can collapse arrays to `{}`, so cast explicitly
 const defaults = (appConfig.ogImageDefaults ?? {}) as Record<string, unknown>
+
 const variants = ((appConfig.ogImages ?? []) as unknown as OgImageVariant[])
   .filter(v => v.enabled !== false)
 
-for (const v of variants) {
+const previews = variants.flatMap((v) => {
   const props = {
     ...defaults,
     ...(v.props ?? {}),
     ...(overrides[v.key] ?? {}),
-    // the components read their canvas size from these props
     width: v.width,
     height: v.height
   }
 
-  // nuxt-og-image v5 signature: (component, props, options).
-  // The key keeps each variant as its own og:image entry.
-  defineOgImage(v.component, props, {
+  const urls = defineOgImage(v.component, props, {
     key: v.key,
     width: v.width,
     height: v.height
   })
-}
+
+  return urls.map((url, index) => ({
+    id: `${v.key}-${index}`,
+    key: v.key,
+    width: v.width,
+    height: v.height,
+    url
+  }))
+})
 </script>
 
 <template>
-  <div>
-    <h1>Page content</h1>
-  </div>
+  <main class="mx-auto max-w-7xl space-y-8 p-6">
+    <h1 class="text-3xl font-bold">
+      OG Image Previews
+    </h1>
+
+    <ClientOnly>
+      <div class="grid gap-8 md:grid-cols-2">
+        <section
+          v-for="image in previews"
+          :key="image.id"
+          class="space-y-3"
+        >
+          <div class="flex justify-between">
+            <h2 class="font-semibold">
+              {{ image.key }}
+            </h2>
+            <span class="text-sm text-gray-500">
+              {{ image.width }} × {{ image.height }}
+            </span>
+          </div>
+
+          <a
+            :href="image.url"
+            target="_blank"
+          >
+            <img
+              :src="image.url"
+              :alt="`${image.key} OG Image`"
+              class="w-full rounded-lg border"
+              :style="{
+                aspectRatio: `${image.width} / ${image.height}`
+              }"
+            >
+          </a>
+        </section>
+      </div>
+
+      <template #fallback>
+        <p class="text-sm text-gray-500">
+          Loading OG image previews...
+        </p>
+      </template>
+    </ClientOnly>
+  </main>
 </template>
